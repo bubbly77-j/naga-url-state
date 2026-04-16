@@ -1,0 +1,4 @@
+interface:
+  display_name: "NAGA URL State"
+  short_description: "Parse NAGA / tenhou URLs into board state"
+  default_prompt: "Use $naga-url-state to extract the board state and NAGA choices from this URL."
