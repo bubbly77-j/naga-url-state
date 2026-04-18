@@ -352,16 +352,17 @@ def parse_naga_report_html(html: str) -> list[list[dict]]:
 
 
 def _tile_code_to_id(tile_code: str) -> int:
+    normalized = tile_code.lower()
     if tile_code in HONOR_CODE_TO_ID:
         return HONOR_CODE_TO_ID[tile_code]
-    if tile_code == "5mr":
+    if normalized in {"5mr", "0m", "r5m"}:
         return 51
-    if tile_code == "5pr":
+    if normalized in {"5pr", "0p", "r5p"}:
         return 52
-    if tile_code == "5sr":
+    if normalized in {"5sr", "0s", "r5s"}:
         return 53
 
-    match = re.fullmatch(r"([1-9])([mps])", tile_code)
+    match = re.fullmatch(r"([1-9])([mps])", normalized)
     if not match:
         raise ValueError(f"Unsupported tile code: {tile_code}")
 
@@ -415,7 +416,12 @@ def _score_to_share(score: int | float) -> float:
 def _parse_suited_tile_text(tile_text: str | None) -> tuple[int, str] | None:
     if not isinstance(tile_text, str):
         return None
-    match = re.fullmatch(r"([0-9])([mps])", tile_text)
+    compact = tile_text.strip().lower().replace(" ", "")
+    if not compact:
+        return None
+    if re.fullmatch(r"r5[mps]", compact):
+        return 5, compact[-1]
+    match = re.fullmatch(r"([0-9])([mps])r?", compact)
     if not match:
         return None
     number = 5 if match.group(1) == "0" else int(match.group(1))
@@ -639,11 +645,11 @@ def _tile_id_to_type(tile_id: int) -> int:
 
 def _tile_id_to_name(tile_id: int) -> str:
     if tile_id == 51:
-        return "0m"
+        return "r5m"
     if tile_id == 52:
-        return "0p"
+        return "r5p"
     if tile_id == 53:
-        return "0s"
+        return "r5s"
     if tile_id in HONOR_ID_TO_NAME:
         return HONOR_ID_TO_NAME[tile_id]
     tile_type = _tile_id_to_type(tile_id)
@@ -772,13 +778,24 @@ def _normalize_tile_fragment(fragment: str) -> str | None:
     if not raw:
         return None
 
-    compact = re.fullmatch(r"(0|[1-9])([mps])", raw, re.IGNORECASE)
+    compact_raw = raw.replace(" ", "").lower()
+    prefixed = re.fullmatch(r"r5([mps])", compact_raw)
+    if prefixed:
+        return f"r5{prefixed.group(1)}"
+
+    compact = re.fullmatch(r"(0|[1-9])([mps])(r?)", compact_raw, re.IGNORECASE)
     if compact:
-        return f"{compact.group(1)}{compact.group(2).lower()}"
+        digit = compact.group(1)
+        suit = compact.group(2).lower()
+        if digit == "0" or compact.group(3).lower() == "r":
+            return f"r5{suit}"
+        return f"{digit}{suit}"
 
     kanji = re.fullmatch(r"(0|[1-9])\s*([万筒索])", raw)
     if kanji:
         suit = {"万": "m", "筒": "p", "索": "s"}[kanji.group(2)]
+        if kanji.group(1) == "0":
+            return f"r5{suit}"
         return f"{kanji.group(1)}{suit}"
 
     if raw in ["東", "南", "西", "北", "白", "發", "中"]:
@@ -791,7 +808,7 @@ def _extract_tile_mentions(query: str) -> list[str]:
     text = re.sub(r"[東南西北ESWN]\s*\d局?(?:\s*\d+本場)?", " ", text, flags=re.IGNORECASE)
     results: list[str] = []
 
-    for match in re.finditer(r"(0|[1-9])([mps])", text, re.IGNORECASE):
+    for match in re.finditer(r"5[mps]r|(?:r5|0|[1-9])[mps]", text, re.IGNORECASE):
         tile = _normalize_tile_fragment(match.group(0))
         if tile not in results:
             results.append(tile)
@@ -810,7 +827,7 @@ def _extract_tile_mentions(query: str) -> list[str]:
 
 def _extract_draw_discard_constraints(query: str) -> tuple[list[str], list[str]]:
     text = _normalize_query_text(query)
-    tile_expr = r"((?:0|[1-9])(?:[mps])|(?:0|[1-9])\s*[万筒索]|[東南西北白發中])"
+    tile_expr = r"(5[mps]r|(?:r5|0|[1-9])(?:[mps])|(?:0|[1-9])\s*[万筒索]|[東南西北白發中])"
     patterns = [
         rf"(?P<draw>{tile_expr})\s*(?:を)?\s*(?:ツモ|引き?|引いて|引いた)\s*(?:後|あと)?\s*(?:に|で|して|って)?\s*(?P<discard>{tile_expr})\s*(?:を)?\s*(?:切り|切った|打)",
         rf"(?P<discard>{tile_expr})\s*(?:を)?\s*(?:切り|切った|打).*?(?P<draw>{tile_expr})\s*(?:を)?\s*(?:ツモ|引き?|引いて|引いた)",
