@@ -5,8 +5,8 @@ from urllib.parse import unquote, urlparse
 from tile_constants import TILE_NAMES
 
 
-AKA_TILE_IDS = {16: "0m", 52: "0p", 88: "0s"}
-_NAGA_AKA_IDS = {51: "0m", 52: "0p", 53: "0s"}
+AKA_TILE_IDS = {16: "r5m", 52: "r5p", 88: "r5s"}
+_NAGA_AKA_IDS = {51: "r5m", 52: "r5p", 53: "r5s"}
 _NAGA_AKA_TYPES = {51: 4, 52: 13, 53: 22}
 _NAGA_VALID_IDS = (
     frozenset(range(11, 20))

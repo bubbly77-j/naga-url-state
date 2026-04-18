@@ -24,9 +24,11 @@ def parse_tile_token(token: str) -> TileToken | None:
     if not raw:
         return None
 
+    raw_lower = raw.lower()
     sideways = raw.endswith("(横)")
     if sideways:
         raw = raw[:-3]
+        raw_lower = raw.lower()
 
     if raw == "伏せ牌":
         return TileToken(
@@ -50,15 +52,21 @@ def parse_tile_token(token: str) -> TileToken | None:
             facedown=False,
         )
 
-    match = re.fullmatch(r"([1-9]|0)([mps])(r?)", raw)
-    if not match:
-        return None
-
-    rank = match.group(1)
-    suit = match.group(2)
-    red = match.group(3) == "r" or rank == "0"
-    if rank == "0":
+    prefixed_match = re.fullmatch(r"r5([mps])", raw_lower)
+    if prefixed_match:
         rank = "5"
+        suit = prefixed_match.group(1)
+        red = True
+    else:
+        match = re.fullmatch(r"([1-9]|0)([mps])(r?)", raw_lower)
+        if not match:
+            return None
+
+        rank = match.group(1)
+        suit = match.group(2)
+        red = match.group(3) == "r" or rank == "0"
+        if rank == "0":
+            rank = "5"
 
     return TileToken(
         raw=token.strip(),
