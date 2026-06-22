@@ -1,0 +1,16 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "naga-url-state"
+version = "0.1.0"
+description = "Canonical NAGA/Tenhou URL state extractor for mahjong explanation harnesses"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+naga-url-state = "naga_url_state.cli:main"
+
+[tool.pytest.ini_options]
+testpaths = ["scripts"]

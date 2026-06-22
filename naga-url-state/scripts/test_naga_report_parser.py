@@ -317,6 +317,20 @@ class NagaReportParserTest(unittest.TestCase):
         self.assertIn("Alice", resolved["candidate_items"][0]["summary"])
         self.assertNotIn("action ", resolved["candidate_items"][0]["summary"])
 
+    def test_resolve_query_returns_clarification_hints_for_ambiguous_candidates(self) -> None:
+        pred = parse_naga_report_html(SAMPLE_HTML)
+
+        resolved = resolve_naga_query(pred, "南1局の4p切り", player_names=SAMPLE_PLAYER_INFO["name"])
+
+        self.assertFalse(resolved["resolved"])
+        first = resolved["candidate_items"][0]
+        self.assertEqual(first["turn_number"], 1)
+        self.assertEqual(first["incoming_tile"], "5p")
+        self.assertEqual(first["hand_before_action"], "123456789m1234p")
+        self.assertEqual(first["hand_after_action"], "123456789m12345p")
+        self.assertIn("1巡目", first["clarification_hint"])
+        self.assertIn("123456789m1234p", first["clarification_hint"])
+
     def test_resolve_query_by_call_tile(self) -> None:
         pred = parse_naga_report_html(SAMPLE_HTML)
 
@@ -337,6 +351,52 @@ class NagaReportParserTest(unittest.TestCase):
         resolved = resolve_naga_query(pred, "南1局のリーチ前の7p切り", player_names=SAMPLE_PLAYER_INFO["name"])
         self.assertTrue(resolved["resolved"])
         self.assertEqual(resolved["action_index"], 3)
+
+    def test_resolve_query_accepts_r5_and_legacy_zero_notation(self) -> None:
+        pred = [[
+            {
+                "info": {
+                    "msg": {
+                        "type": "start_kyoku",
+                        "bakaze": "S",
+                        "kyoku": 1,
+                        "honba": 0,
+                        "kyotaku": 0,
+                        "oya": 0,
+                        "scores": [25000, 25000, 25000, 25000],
+                        "dora_marker": "1m",
+                        "tehais": [
+                            ["1m"] * 13,
+                            ["1p"] * 13,
+                            ["1s"] * 13,
+                            ["E"] * 13,
+                        ],
+                    }
+                }
+            },
+            {
+                "info": {
+                    "msg": {
+                        "type": "tsumo",
+                        "actor": 0,
+                        "pai": "5mr",
+                        "real_dahai": "5mr",
+                        "pred_dahai": ["5mr", "6m"],
+                    }
+                }
+            },
+        ]]
+
+        resolved_r5 = resolve_naga_query(pred, "南1局のr5m切り", player_names=SAMPLE_PLAYER_INFO["name"])
+        resolved_zero = resolve_naga_query(pred, "南1局の0m切り", player_names=SAMPLE_PLAYER_INFO["name"])
+        resolved_legacy = resolve_naga_query(pred, "南1局の5mr切り", player_names=SAMPLE_PLAYER_INFO["name"])
+
+        self.assertTrue(resolved_r5["resolved"])
+        self.assertTrue(resolved_zero["resolved"])
+        self.assertTrue(resolved_legacy["resolved"])
+        self.assertEqual(resolved_r5["action_index"], 0)
+        self.assertEqual(resolved_zero["action_index"], 0)
+        self.assertEqual(resolved_legacy["action_index"], 0)
 
     def test_list_events_tolerates_unknown_real_discard_in_tsumo(self) -> None:
         kyoku = [

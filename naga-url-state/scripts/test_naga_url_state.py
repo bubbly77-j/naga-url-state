@@ -1,4 +1,6 @@
 # -*- coding: utf-8 -*-
+import json
+import urllib.parse
 import unittest
 from unittest.mock import patch
 
@@ -37,6 +39,60 @@ class NagaUrlStateTest(unittest.TestCase):
             output["decision_context"]["call_recommendation"]["recommended_label"],
             "ポン中",
         )
+
+    def test_extract_naga_url_state_includes_hand_before_action_for_tsumo(self) -> None:
+        bundle = parse_naga_report_bundle(SAMPLE_HTML)
+        with patch("naga_url_state.fetch_naga_report_bundle", return_value=bundle):
+            output = extract_url_state(
+                url="https://naga.dmv.nico/htmls/sample.html",
+                round_spec="南1局",
+                action=0,
+            )
+
+        self.assertEqual(output["game_state"]["hand"], "123456789m12345p")
+        self.assertEqual(output["game_state"]["hand_before_action"], "123456789m1234p")
+        self.assertEqual(output["game_state"]["incoming_tile"], "5p")
+        self.assertEqual(output["game_state"]["turn_number"], 1)
+
+    def test_extract_tenhou_url_state_formats_red_five_with_r_prefix(self) -> None:
+        payload = {
+            "title": ["", ""],
+            "name": ["A", "B", "C", "D"],
+            "rule": {"disp": "鳳南喰赤", "aka": 1},
+            "log": [[
+                [0, 0, 0],
+                [25000, 25000, 25000, 25000],
+                [16],
+                [],
+                [0, 4, 8, 12, 16, 20, 24, 28, 32, 36, 40, 44, 48],
+                [],
+                [],
+                [1, 5, 9, 13, 17, 21, 25, 29, 33, 37, 41, 45, 49],
+                [],
+                [],
+                [2, 6, 10, 14, 18, 22, 26, 30, 34, 38, 42, 46, 50],
+                [],
+                [],
+                [3, 7, 11, 15, 19, 23, 27, 31, 35, 39, 43, 47, 51],
+                [],
+                [],
+            ]],
+        }
+        url = "https://tenhou.net/6/#json=" + urllib.parse.quote(
+            json.dumps(payload, ensure_ascii=False),
+            safe="",
+        )
+
+        output = extract_url_state(url=url)
+
+        self.assertEqual(output["game_state"]["hand"], "1234r56789m1234p")
+
+    def test_naga_tile_id_names_use_r_prefix(self) -> None:
+        from tenhou_parser import tile_id_to_name
+
+        self.assertEqual(tile_id_to_name(51, "naga"), "r5m")
+        self.assertEqual(tile_id_to_name(52, "naga"), "r5p")
+        self.assertEqual(tile_id_to_name(53, "naga"), "r5s")
 
 
 if __name__ == "__main__":

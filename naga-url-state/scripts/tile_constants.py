@@ -1,38 +1,12 @@
 # -*- coding: utf-8 -*-
+# Compatibility module alias. Canonical implementation lives in src/naga_url_state/tile_constants.py.
+from pathlib import Path
+import importlib
+import sys
 
-TILE_NAMES = [
-    "1m",
-    "2m",
-    "3m",
-    "4m",
-    "5m",
-    "6m",
-    "7m",
-    "8m",
-    "9m",
-    "1p",
-    "2p",
-    "3p",
-    "4p",
-    "5p",
-    "6p",
-    "7p",
-    "8p",
-    "9p",
-    "1s",
-    "2s",
-    "3s",
-    "4s",
-    "5s",
-    "6s",
-    "7s",
-    "8s",
-    "9s",
-    "東",
-    "南",
-    "西",
-    "北",
-    "白",
-    "發",
-    "中",
-]
+_SRC = Path(__file__).resolve().parents[1] / "src"
+if str(_SRC) not in sys.path:
+    sys.path.insert(0, str(_SRC))
+
+_impl = importlib.import_module("naga_url_state.tile_constants")
+sys.modules[__name__] = _impl
